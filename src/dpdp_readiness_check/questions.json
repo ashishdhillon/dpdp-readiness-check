@@ -1,0 +1,202 @@
+[
+  {
+    "id": "Q01",
+    "category": "Notice and consent",
+    "text": "Do you show a plain-language notice listing the exact data items and purposes before or when asking for consent?",
+    "why_it_matters": "Consent is only valid when the Data Principal is told what personal data is collected and why before agreeing.",
+    "weight": 3,
+    "reference": "DPDP Act 2023 Sec. 5, DPDP Rules 2025 Rule 3",
+    "next_step": "Publish versioned notice texts with explicit purpose lists and show the matching notice before every consent prompt.",
+    "tool": "consent-ledger"
+  },
+  {
+    "id": "Q02",
+    "category": "Notice and consent",
+    "text": "Do you store consent separately per purpose rather than using one account-wide boolean flag?",
+    "why_it_matters": "A single boolean cannot distinguish core account processing from optional marketing or analytics purposes.",
+    "weight": 3,
+    "reference": "DPDP Act 2023 Sec. 6(1)",
+    "next_step": "Replace single boolean consent columns with per-purpose consent records and gate optional features on purpose checks.",
+    "tool": "consent-ledger"
+  },
+  {
+    "id": "Q03",
+    "category": "Notice and consent",
+    "text": "Can you prove which notice version a user saw and when they granted or withdrew consent?",
+    "why_it_matters": "When asked, the Data Fiduciary must be able to show that notice was given and consent was recorded.",
+    "weight": 2,
+    "reference": "DPDP Act 2023 Sec. 6(10)",
+    "next_step": "Log append-only consent events storing the user's internal ID, notice version hash, purpose, channel, and timestamp.",
+    "tool": "consent-ledger"
+  },
+  {
+    "id": "Q04",
+    "category": "Data principal rights",
+    "text": "Can a user withdraw consent in as few steps as it took to grant it, and does withdrawal stop downstream jobs?",
+    "why_it_matters": "Withdrawal must be as easy as giving consent and must halt further processing for that purpose.",
+    "weight": 3,
+    "reference": "DPDP Act 2023 Sec. 6(4)",
+    "next_step": "Add a self-serve withdrawal endpoint and wire withdrawal events to pause scheduled jobs, emails, and model pipelines.",
+    "tool": "consent-ledger"
+  },
+  {
+    "id": "Q05",
+    "category": "Data principal rights",
+    "text": "Do you have a working path to export or summarize a user's stored personal data and update or erase it on request?",
+    "why_it_matters": "Data Principals have rights to access, correction, updating, and erasure of their personal data.",
+    "weight": 2,
+    "reference": "DPDP Act 2023 Sec. 12",
+    "next_step": "Build an admin or self-serve workflow that gathers, corrects, or erases a user's records across primary stores.",
+    "tool": "forget-me"
+  },
+  {
+    "id": "Q06",
+    "category": "Data principal rights",
+    "text": "Is a grievance contact or intake mechanism reachable from your app and privacy notice with tracked response times?",
+    "why_it_matters": "Users need a clear channel to raise privacy complaints and receive timely responses.",
+    "weight": 2,
+    "reference": "DPDP Rules 2025 Rule 3",
+    "next_step": "Publish a dedicated privacy contact in your notice and route requests into a tracked ticket queue.",
+    "tool": "consent-ledger"
+  },
+  {
+    "id": "Q07",
+    "category": "Security safeguards",
+    "text": "Is personal data encrypted in transit (TLS) and at rest across databases, object storage, and backups?",
+    "why_it_matters": "Encryption is a baseline reasonable security safeguard to limit exposure if storage or traffic is intercepted.",
+    "weight": 3,
+    "reference": "DPDP Rules 2025 Rule 6",
+    "next_step": "Enable TLS everywhere and verify encryption at rest with managed keys across every database, bucket, and backup.",
+    "tool": "guardkit"
+  },
+  {
+    "id": "Q08",
+    "category": "Security safeguards",
+    "text": "Are production data stores protected by least-privilege access control and multi-factor authentication?",
+    "why_it_matters": "Broad or shared credentials turn minor compromises into full personal-data breaches.",
+    "weight": 3,
+    "reference": "DPDP Rules 2025 Rule 6",
+    "next_step": "Enforce MFA for all production access, remove shared admin accounts, and scope service roles per environment.",
+    "tool": "guardkit"
+  },
+  {
+    "id": "Q09",
+    "category": "Security safeguards",
+    "text": "Do you retain access and security logs for at least one year without storing raw personal data inside log lines?",
+    "why_it_matters": "Rule 6 expects security logging and retention while avoiding unnecessary personal data exposure in logs.",
+    "weight": 2,
+    "reference": "DPDP Rules 2025 Rule 6",
+    "next_step": "Set security log retention to at least one year and redact Indian IDs, emails, and phone numbers before writing logs.",
+    "tool": "bharatid"
+  },
+  {
+    "id": "Q10",
+    "category": "Breach readiness",
+    "text": "Do you have a named on-call owner and runbook to notify affected users and the Data Protection Board without delay?",
+    "why_it_matters": "Rule 7 requires informing both affected individuals and the Board without delay, plus a detailed report within 72 hours.",
+    "weight": 3,
+    "reference": "DPDP Rules 2025 Rule 7",
+    "next_step": "Assign an incident lead, keep draft notice templates ready, and rehearse a 72-hour breach timeline drill.",
+    "tool": "breach-72"
+  },
+  {
+    "id": "Q11",
+    "category": "Breach readiness",
+    "text": "Can your incident pipeline track user notifications (sent, failed, pending) and produce a 72-hour summary report?",
+    "why_it_matters": "The 72-hour Board report must include mitigation steps, cause findings, remedial actions, and a report on user intimations.",
+    "weight": 2,
+    "reference": "DPDP Rules 2025 Rule 7(2)(b)",
+    "next_step": "Track notification status per internal user ID and generate a structured 72-hour report from your incident log.",
+    "tool": "breach-72"
+  },
+  {
+    "id": "Q12",
+    "category": "Vendors and processors",
+    "text": "Do you maintain an up-to-date inventory of every third-party processor, cloud host, and LLM API that receives personal data?",
+    "why_it_matters": "You cannot govern, restrict, or delete personal data sent to vendors you have not inventoried.",
+    "weight": 2,
+    "reference": "",
+    "next_step": "List every cloud, analytics, support, and LLM vendor in version control with the data fields each one receives.",
+    "tool": "dpdp-rag-audit"
+  },
+  {
+    "id": "Q13",
+    "category": "Vendors and processors",
+    "text": "Do your processor agreements require security safeguards and prohibit vendors from training models on your users' data?",
+    "why_it_matters": "External LLM and cloud providers must only process data on your documented instructions.",
+    "weight": 2,
+    "reference": "",
+    "next_step": "Enable zero-data-retention or opt-out-of-training settings on LLM APIs and update processor contract terms.",
+    "tool": "guardkit"
+  },
+  {
+    "id": "Q14",
+    "category": "Vendors and processors",
+    "text": "When a user withdraws consent or asks for erasure, do your erasure workflows propagate to external processors and backups?",
+    "why_it_matters": "Erasure obligations extend to Data Processors handling personal data on your behalf.",
+    "weight": 2,
+    "reference": "DPDP Act 2023 Sec. 8(7)",
+    "next_step": "Add processor deletion hooks or scheduled purge jobs and verify completion receipts across vendors.",
+    "tool": "forget-me"
+  },
+  {
+    "id": "Q15",
+    "category": "Retention and erasure",
+    "text": "Does every table, bucket, and log stream storing personal data have a documented retention limit tied to its purpose?",
+    "why_it_matters": "Personal data should not be kept indefinitely after the stated purpose is served.",
+    "weight": 2,
+    "reference": "DPDP Act 2023 Sec. 8(7), DPDP Rules 2025 Rule 8",
+    "next_step": "Assign a retention window to each data store and automate expiry jobs instead of keeping indefinite records.",
+    "tool": "forget-me"
+  },
+  {
+    "id": "Q16",
+    "category": "Retention and erasure",
+    "text": "Do you notify inactive users before scheduled erasure when required by your retention schedule?",
+    "why_it_matters": "Rule 8 includes advance notice expectations before deleting data on inactivity in covered cases.",
+    "weight": 1,
+    "reference": "DPDP Rules 2025 Rule 8",
+    "next_step": "Schedule a pre-erasure reminder job before deleting dormant accounts under your retention policy.",
+    "tool": "forget-me"
+  },
+  {
+    "id": "Q17",
+    "category": "Retention and erasure",
+    "text": "Can you verify after an erasure run that zero copies remain and store a receipt without personal data?",
+    "why_it_matters": "Silent partial failures leave user data behind, while storing raw IDs in receipts recreates the privacy risk.",
+    "weight": 2,
+    "reference": "DPDP Act 2023 Sec. 8(7)",
+    "next_step": "Re-query each store after deletion and archive a signed erasure receipt keyed only by a salted hash.",
+    "tool": "forget-me"
+  },
+  {
+    "id": "Q18",
+    "category": "AI-specific",
+    "text": "Can you delete one user's data from your vector database, answer caches, and prompt logs, not just the main database?",
+    "why_it_matters": "RAG indexes, Redis caches, and JSONL trace files often retain user PII long after the SQL user row is deleted.",
+    "weight": 3,
+    "reference": "DPDP Act 2023 Sec. 8(7)",
+    "next_step": "Tag chunks and cache entries by internal principal ID and run verified multi-store erasure across vectors, caches, and logs.",
+    "tool": "forget-me"
+  },
+  {
+    "id": "Q19",
+    "category": "AI-specific",
+    "text": "Do you scan RAG documents, prompts, and evaluation datasets to detect and redact Indian IDs and contact details before indexing?",
+    "why_it_matters": "Unredacted Aadhaar, PAN, phone numbers, or emails in knowledge bases leak across retrieved chunks and model outputs.",
+    "weight": 3,
+    "reference": "DPDP Rules 2025 Rule 6",
+    "next_step": "Run automated PII detection and redaction on ingestion pipelines, eval sets, and prompt logs before storage.",
+    "tool": "bharatid"
+  },
+  {
+    "id": "Q20",
+    "category": "AI-specific",
+    "text": "Do your LLM guardrails block or redact personal data in outbound prompts and retrieved context before reaching external models?",
+    "why_it_matters": "Runtime input/output guardrails reduce accidental personal data disclosure to third-party model endpoints and users.",
+    "weight": 2,
+    "reference": "DPDP Rules 2025 Rule 6",
+    "next_step": "Add runtime guardrail checks around LLM requests and RAG retrieval to mask personal identifiers and audit policy hits.",
+    "tool": "dpdp-rag-audit"
+  }
+]
