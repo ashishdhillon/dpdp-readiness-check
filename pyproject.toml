@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dpdp-readiness-check"
+version = "0.1.0"
+description = "20-question DPDP readiness self-check for engineering teams: score, gaps and next steps (not legal advice)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ashish Dhillon" }]
+keywords = ["dpdp", "privacy-engineering", "compliance-checklist", "python", "self-assessment"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Security",
+]
+
+[project.urls]
+Homepage = "https://github.com/ashishdhillon/dpdp-readiness-check"
+
+[project.scripts]
+dpdp-check = "dpdp_readiness_check.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+dpdp_readiness_check = ["questions.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+addopts = "--doctest-modules"
+testpaths = ["tests", "src"]
