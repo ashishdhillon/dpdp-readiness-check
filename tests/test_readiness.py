@@ -152,3 +152,14 @@ def test_web_build_and_js_parity():
         assert js_res["possible"] == py_res["possible"]
         assert [g["id"] for g in js_res["top_gaps"]] == [g["id"] for g in py_res["top_gaps"]]
         assert [c["score"] for c in js_res["categories"]] == [c["score"] for c in py_res["categories"]]
+
+
+def test_web_privacy_and_copy_rules():
+    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    low = html.lower()
+    assert "runs locally in your browser; nothing is sent anywhere" in low
+    assert "this is an engineering tool, not legal advice." in low
+    for forbidden in ("expert", "specialist", "certified", "authority", "dpdp-compliant", "nightowlschool.com"):
+        assert forbidden not in low, f"forbidden word found in web/index.html: {forbidden}"
+    assert "renderMarkdownSummary" in html
+    assert "@media print" in html

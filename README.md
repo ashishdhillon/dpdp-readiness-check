@@ -4,7 +4,7 @@ This is an engineering tool, not legal advice. Check the Act and Rules text and 
 
 `dpdp-readiness-check` is a zero-dependency Python package, CLI, and offline single-file HTML self-check with 20 engineering questions for teams preparing systems for India's DPDP Act, 2023 and DPDP Rules, 2025 (most main obligations apply from 13 May 2027).
 
-Runs locally; nothing is sent anywhere.
+**Try it online:** [https://ashishdhillon.github.io/dpdp-readiness-check/](https://ashishdhillon.github.io/dpdp-readiness-check/) — runs locally in your browser; nothing is sent anywhere.
 
 ## What the score means and what it does not
 
