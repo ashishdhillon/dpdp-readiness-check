@@ -12,7 +12,7 @@ if str(SRC) not in sys.path:
 
 from dpdp_readiness_check.scoring import CATEGORIES, TOOLS, load_questions  # noqa: E402
 
-HTML_TEMPLATE = """<!DOCTYPE html>
+HTML_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -45,7 +45,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       color: var(--text);
       line-height: 1.55;
     }
-    main { max-width: 920px; margin: 0 auto; }
+    main { max-width: 960px; margin: 0 auto; }
     header, section, fieldset {
       background: var(--card);
       border: 1px solid var(--border);
@@ -130,7 +130,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       flex-direction: column;
       gap: 0.75rem;
     }
-    .actions, .presets, .filters {
+    .actions, .presets, .filters, .draft-row {
       display: flex;
       gap: 0.55rem;
       flex-wrap: wrap;
@@ -177,7 +177,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       color: #ffffff;
       border-color: var(--accent);
     }
-    button:focus-visible, input:focus-visible, a:focus-visible {
+    button.small-btn {
+      font-size: 0.8rem;
+      padding: 0.25rem 0.6rem;
+    }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
@@ -187,6 +191,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       font-weight: 600;
       color: var(--ok);
       margin: 0;
+    }
+    .draft-row {
+      padding-top: 0.5rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.88rem;
+    }
+    .draft-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 600;
+      cursor: pointer;
     }
     fieldset { border: 1px solid var(--border); }
     fieldset.hidden { display: none; }
@@ -213,12 +229,80 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       background: var(--accent-soft);
       font-weight: 600;
     }
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid #e2e8f0;
+    }
+    @media (min-width: 640px) {
+      .evidence-grid { grid-template-columns: 1fr 2fr; }
+    }
+    .evidence-grid label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+    .evidence-grid input[type="text"] {
+      width: 100%;
+      padding: 0.38rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-family: inherit;
+      color: var(--text);
+    }
+    .gaps-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1.25rem;
+    }
     .gap-card {
       border-top: 1px solid var(--border);
       padding-top: 0.75rem;
       margin-top: 0.75rem;
     }
+    .gap-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .prio-pill {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.14rem 0.5rem;
+      border-radius: 999px;
+      margin-right: 0.4rem;
+    }
+    .prio-p1 { background: var(--bad-soft); color: var(--bad); }
+    .prio-p2 { background: var(--warn-soft); color: var(--warn); }
+    .prio-p3 { background: var(--accent-soft); color: var(--accent-dark); }
     .gap-card p { margin: 0.3rem 0; font-size: 0.93rem; }
+    .gap-note {
+      background: #f8fafc;
+      border-left: 3px solid var(--accent);
+      padding: 0.3rem 0.6rem;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .filter-empty {
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      color: var(--muted);
+      text-align: center;
+    }
     a { color: var(--accent); }
     footer {
       text-align: center;
@@ -242,7 +326,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <header>
       <div class="badge-row">
         <span class="badge privacy">Runs locally in your browser; nothing is sent anywhere</span>
-        <span class="badge">20 Questions · 7 Categories · Zero Dependencies</span>
+        <span class="badge">20 Questions · 7 Categories · Action Plan &amp; Evidence Notes</span>
       </div>
       <h1>DPDP Readiness Self-Check</h1>
       <p style="margin: 0;">Helps you check, track, and prepare engineering systems for India's DPDP Act, 2023 and DPDP Rules, 2025. Runs locally in your browser; nothing is sent anywhere, and no cookies or analytics are used.</p>
@@ -267,11 +351,14 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <tbody id="category-rows"></tbody>
       </table>
 
-      <h2 style="margin-top: 1.25rem;">Top 5 Gaps</h2>
+      <div class="gaps-header">
+        <h2 style="margin: 0;" id="gaps-heading">Prioritized Action Plan (Top 5 Gaps)</h2>
+        <button type="button" id="btn-toggle-all-gaps" class="secondary small-btn no-print">Show all gaps</button>
+      </div>
       <div id="gaps-list"></div>
     </section>
 
-    <section class="toolbar no-print" aria-label="Presets and export controls">
+    <section class="toolbar no-print" aria-label="Presets, filters, and export controls">
       <div class="presets">
         <span class="group-label">Demo presets:</span>
         <button type="button" class="chip" id="preset-startup">Early-Stage AI Startup</button>
@@ -281,13 +368,29 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       </div>
       <div class="actions">
         <button type="button" id="btn-copy-md">Copy Markdown summary</button>
-        <button type="button" id="btn-export" class="secondary">Download answers JSON</button>
-        <label class="file-btn secondary" for="file-import">Import answers JSON
+        <button type="button" id="btn-download-md" class="secondary">Download report (.md)</button>
+        <button type="button" id="btn-export" class="secondary">Download CLI answers.json</button>
+        <button type="button" id="btn-export-bundle" class="secondary">Download answers + notes JSON</button>
+        <label class="file-btn secondary" for="file-import">Import JSON
           <input type="file" id="file-import" accept=".json,application/json" style="display:none;">
         </label>
         <button type="button" id="btn-print" class="secondary">Print / Save PDF</button>
       </div>
+      <div class="draft-row">
+        <label class="draft-toggle" for="opt-local-save">
+          <input type="checkbox" id="opt-local-save">
+          <span>Remember draft in this browser (opt-in localStorage)</span>
+        </label>
+        <button type="button" id="btn-clear-draft" class="secondary small-btn">Clear saved draft</button>
+      </div>
       <p id="status-msg" class="status-msg" aria-live="polite"></p>
+      <div class="filters" id="status-filters" role="group" aria-label="Filter questions by answer status">
+        <span class="group-label">Status:</span>
+        <button type="button" class="chip" data-status="all" aria-pressed="true">All (20)</button>
+        <button type="button" class="chip" data-status="gaps" aria-pressed="false">Gaps only (No + Partly)</button>
+        <button type="button" class="chip" data-status="no" aria-pressed="false">No only</button>
+        <button type="button" class="chip" data-status="yes" aria-pressed="false">Yes only</button>
+      </div>
       <div class="filters" id="category-filters" role="group" aria-label="Filter questions by category"></div>
     </section>
 
@@ -302,6 +405,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     const QUESTIONS = __QUESTIONS_JSON__;
     const CATEGORIES = __CATEGORIES_JSON__;
     const TOOLS = __TOOLS_JSON__;
+    const STORAGE_KEY = "dpdp_readiness_draft_v2";
 
     const ANSWER_FACTORS = {
       yes: 1.0,
@@ -336,6 +440,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       if (score >= 50.0) return "Developing";
       if (score >= 25.0) return "Early";
       return "Not started";
+    }
+
+    function priorityForShortfall(shortfall) {
+      if (shortfall >= 2.5) return { code: "P1", label: "P1 High", cls: "prio-p1" };
+      if (shortfall >= 1.5) return { code: "P2", label: "P2 Medium", cls: "prio-p2" };
+      return { code: "P3", label: "P3 Low", cls: "prio-p3" };
     }
 
     function roundTo(value, decimals) {
@@ -431,10 +541,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         counts: counts,
         categories: categories,
         top_gaps: gaps.slice(0, 5),
+        all_gaps: gaps,
       };
     }
 
-    function renderMarkdownSummary(res) {
+    function renderMarkdownSummary(res, notesMap, includeAllGaps) {
+      const notes = notesMap || {};
+      const gapList = includeAllGaps ? (res.all_gaps || res.top_gaps) : res.top_gaps;
       const lines = [
         "# DPDP Readiness Self-Check Report",
         "",
@@ -452,107 +565,256 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         const sc = cat.score === null ? "n/a" : `${cat.score.toFixed(1)}%`;
         lines.push(`| ${cat.category} | ${sc} | ${cat.earned} / ${cat.possible} |`);
       }
-      lines.push("", "## Top 5 Gaps", "");
-      if (res.top_gaps.length === 0) {
+      lines.push("", includeAllGaps ? `## Prioritized Action Plan (${gapList.length} Gaps)` : "## Top 5 Gaps", "");
+      if (gapList.length === 0) {
         lines.push("No gaps found across applicable questions.");
       } else {
-        res.top_gaps.forEach((g, idx) => {
-          lines.push(`${idx + 1}. **${g.id}** (${g.category}, answer=${g.answer}, shortfall=${g.shortfall})`);
+        gapList.forEach((g, idx) => {
+          const pr = priorityForShortfall(g.shortfall).label;
+          lines.push(`${idx + 1}. **[${pr}] ${g.id}** (${g.category}, answer=${g.answer}, shortfall=${g.shortfall})`);
           lines.push(`   - Next step: ${g.next_step}`);
           lines.push(`   - Tool: [${g.tool}](${g.tool_url})`);
+          const entry = notes[g.id];
+          if (entry && (entry.owner || entry.note)) {
+            const parts = [];
+            if (entry.owner) parts.push(`Owner: ${entry.owner}`);
+            if (entry.note) parts.push(`Evidence/Note: ${entry.note}`);
+            lines.push(`   - ${parts.join(" | ")}`);
+          }
         });
       }
-      return lines.join("\\n");
+      return lines.join("\n");
     }
 
     if (typeof document !== "undefined") {
       const state = {};
-      for (const q of QUESTIONS) state[q.id] = "no";
-      let activeFilter = "ALL";
+      const notes = {};
+      for (const q of QUESTIONS) {
+        state[q.id] = "no";
+        notes[q.id] = { owner: "", note: "" };
+      }
+
+      let activeCategory = "ALL";
+      let activeStatus = "all";
+      let showAllGaps = false;
 
       const form = document.getElementById("quiz-form");
-      const fieldsets = [];
+      const statusMsg = document.getElementById("status-msg");
+      const filterBar = document.getElementById("category-filters");
+      const localSaveToggle = document.getElementById("opt-local-save");
+
+      function setStatus(msg, isError) {
+        statusMsg.textContent = msg;
+        statusMsg.style.color = isError ? "var(--bad)" : "var(--ok)";
+      }
+
+      function persistDraftIfEnabled() {
+        try {
+          if (localSaveToggle.checked) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers: state, notes: notes }));
+          }
+        } catch (_err) {
+          // Ignore storage quota or private-mode restrictions
+        }
+      }
+
+      function loadDraftIfPresent() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.answers) {
+            for (const q of QUESTIONS) {
+              const v = parsed.answers[q.id];
+              if (v && Object.prototype.hasOwnProperty.call(ANSWER_FACTORS, v)) {
+                state[q.id] = v;
+              }
+            }
+          }
+          if (parsed && parsed.notes) {
+            for (const q of QUESTIONS) {
+              const n = parsed.notes[q.id];
+              if (n && typeof n === "object") {
+                notes[q.id] = { owner: String(n.owner || ""), note: String(n.note || "") };
+              }
+            }
+          }
+          localSaveToggle.checked = true;
+          setStatus("Restored saved browser draft.", false);
+        } catch (_err) {
+          // Ignore malformed localStorage
+        }
+      }
+
+      function buildFilters() {
+        filterBar.innerHTML = "";
+        const lbl = document.createElement("span");
+        lbl.className = "group-label";
+        lbl.textContent = "Category:";
+        filterBar.appendChild(lbl);
+
+        const allCats = ["ALL", ...CATEGORIES];
+        for (const cat of allCats) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip";
+          btn.textContent = cat === "ALL" ? "All Categories" : cat;
+          btn.setAttribute("aria-pressed", cat === activeCategory ? "true" : "false");
+          btn.addEventListener("click", () => {
+            activeCategory = cat;
+            buildFilters();
+            applyQuestionVisibility();
+          });
+          filterBar.appendChild(btn);
+        }
+      }
+
+      function applyQuestionVisibility() {
+        let visibleCount = 0;
+        for (const fs of form.querySelectorAll("fieldset[data-category]")) {
+          const qid = fs.dataset.qid;
+          const ans = state[qid] || "no";
+          const catMatch = activeCategory === "ALL" || fs.dataset.category === activeCategory;
+          let statusMatch = true;
+          if (activeStatus === "gaps") statusMatch = ans === "no" || ans === "partly";
+          else if (activeStatus === "no") statusMatch = ans === "no";
+          else if (activeStatus === "yes") statusMatch = ans === "yes";
+          const show = catMatch && statusMatch;
+          fs.classList.toggle("hidden", !show);
+          if (show) visibleCount += 1;
+        }
+        let emptyEl = document.getElementById("filter-empty-msg");
+        if (visibleCount === 0) {
+          if (!emptyEl) {
+            emptyEl = document.createElement("p");
+            emptyEl.id = "filter-empty-msg";
+            emptyEl.className = "filter-empty";
+            emptyEl.textContent = "No questions match the current status and category filter.";
+            form.appendChild(emptyEl);
+          }
+        } else if (emptyEl) {
+          emptyEl.remove();
+        }
+      }
+
+      function syncFormFromState() {
+        for (const q of QUESTIONS) {
+          const target = form.querySelector(`input[name="${q.id}"][value="${state[q.id]}"]`);
+          if (target) target.checked = true;
+          const ownerEl = document.getElementById(`owner-${q.id}`);
+          const noteEl = document.getElementById(`note-${q.id}`);
+          if (ownerEl) ownerEl.value = notes[q.id].owner || "";
+          if (noteEl) noteEl.value = notes[q.id].note || "";
+        }
+      }
+
+      function applyPayload(payload, message) {
+        const ansObj = payload && payload.answers && typeof payload.answers === "object" ? payload.answers : payload;
+        const notesObj = payload && payload.notes && typeof payload.notes === "object" ? payload.notes : null;
+        for (const q of QUESTIONS) {
+          const raw = ansObj && ansObj[q.id] ? String(ansObj[q.id]).trim().toLowerCase() : "no";
+          const val = raw === "n/a" ? "na" : raw;
+          state[q.id] = Object.prototype.hasOwnProperty.call(ANSWER_FACTORS, val) ? val : "no";
+          if (notesObj && notesObj[q.id] && typeof notesObj[q.id] === "object") {
+            notes[q.id] = {
+              owner: String(notesObj[q.id].owner || ""),
+              note: String(notesObj[q.id].note || ""),
+            };
+          }
+        }
+        syncFormFromState();
+        persistDraftIfEnabled();
+        render();
+        setStatus(message, false);
+      }
+
+      const CHOICES = [
+        ["yes", "Yes"],
+        ["partly", "Partly"],
+        ["no", "No"],
+        ["na", "N/A"],
+      ];
+
       for (const q of QUESTIONS) {
         const fs = document.createElement("fieldset");
+        fs.id = `card-${q.id}`;
         fs.dataset.category = q.category;
+        fs.dataset.qid = q.id;
         const legend = document.createElement("legend");
-        legend.textContent = `${q.id} (${q.category}, weight ${q.weight}): ${q.text}`;
+        legend.textContent = `${q.id} [${q.category}] (weight ${q.weight}): ${q.text}`;
         fs.appendChild(legend);
 
         const why = document.createElement("p");
         why.className = "q-why";
-        why.textContent = q.why_it_matters + (q.reference ? ` (${q.reference})` : "");
+        why.textContent = q.why_it_matters;
         fs.appendChild(why);
 
         const opts = document.createElement("div");
         opts.className = "options";
-        for (const [val, labelText] of [["yes", "Yes"], ["partly", "Partly"], ["no", "No"], ["na", "Not applicable"]]) {
+        for (const [value, label] of CHOICES) {
           const lbl = document.createElement("label");
-          const inp = document.createElement("input");
-          inp.type = "radio";
-          inp.name = q.id;
-          inp.value = val;
-          inp.checked = val === "no";
-          inp.addEventListener("change", () => {
-            state[q.id] = val;
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = q.id;
+          input.value = value;
+          input.checked = value === state[q.id];
+          input.addEventListener("change", () => {
+            state[q.id] = value;
+            persistDraftIfEnabled();
             render();
           });
-          lbl.appendChild(inp);
-          lbl.appendChild(document.createTextNode(labelText));
+          lbl.appendChild(input);
+          lbl.appendChild(document.createTextNode(label));
           opts.appendChild(lbl);
         }
         fs.appendChild(opts);
-        form.appendChild(fs);
-        fieldsets.push(fs);
-      }
 
-      const filtersEl = document.getElementById("category-filters");
-      const filterLabel = document.createElement("span");
-      filterLabel.className = "group-label";
-      filterLabel.textContent = "Filter:";
-      filtersEl.appendChild(filterLabel);
+        const evGrid = document.createElement("div");
+        evGrid.className = "evidence-grid";
 
-      const filterButtons = [];
-      for (const cat of ["ALL", ...CATEGORIES]) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "chip";
-        btn.textContent = cat === "ALL" ? `All (${QUESTIONS.length})` : cat;
-        btn.setAttribute("aria-pressed", cat === "ALL" ? "true" : "false");
-        btn.addEventListener("click", () => {
-          activeFilter = cat;
-          for (const b of filterButtons) {
-            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
-          }
-          for (const fs of fieldsets) {
-            fs.classList.toggle("hidden", activeFilter !== "ALL" && fs.dataset.category !== activeFilter);
-          }
+        const ownerWrap = document.createElement("div");
+        const ownerLbl = document.createElement("label");
+        ownerLbl.htmlFor = `owner-${q.id}`;
+        ownerLbl.textContent = "Owner / team (optional)";
+        const ownerIn = document.createElement("input");
+        ownerIn.type = "text";
+        ownerIn.id = `owner-${q.id}`;
+        ownerIn.placeholder = "e.g. Platform Security";
+        ownerIn.addEventListener("input", () => {
+          notes[q.id].owner = ownerIn.value.trim();
+          persistDraftIfEnabled();
+          render();
         });
-        filtersEl.appendChild(btn);
-        filterButtons.push(btn);
+        ownerWrap.append(ownerLbl, ownerIn);
+
+        const noteWrap = document.createElement("div");
+        const noteLbl = document.createElement("label");
+        noteLbl.htmlFor = `note-${q.id}`;
+        noteLbl.textContent = "Evidence / ticket note (optional)";
+        const noteIn = document.createElement("input");
+        noteIn.type = "text";
+        noteIn.id = `note-${q.id}`;
+        noteIn.placeholder = "e.g. Verified in PR #42 or Jira ENG-101";
+        noteIn.addEventListener("input", () => {
+          notes[q.id].note = noteIn.value.trim();
+          persistDraftIfEnabled();
+          render();
+        });
+        noteWrap.append(noteLbl, noteIn);
+
+        evGrid.append(ownerWrap, noteWrap);
+        fs.appendChild(evGrid);
+        form.appendChild(fs);
       }
 
-      function setStatus(msg, isError) {
-        const el = document.getElementById("status-msg");
-        el.style.color = isError ? "var(--bad)" : "var(--ok)";
-        el.textContent = msg;
-      }
-
-      function applyState(newAnswers, label) {
-        for (const q of QUESTIONS) {
-          const raw = String(newAnswers[q.id] || "no").trim().toLowerCase();
-          const val = raw === "n/a" ? "na" : (ANSWER_FACTORS[raw] !== undefined ? raw : "no");
-          state[q.id] = val;
-          const radio = form.querySelector(`input[name="${q.id}"][value="${val}"]`);
-          if (radio) radio.checked = true;
-        }
-        render();
-        if (label) setStatus(label, false);
-      }
+      loadDraftIfPresent();
+      syncFormFromState();
+      buildFilters();
 
       function render() {
         const res = scoreAnswers(state, QUESTIONS);
-        document.getElementById("score-value").textContent = `${res.score.toFixed(1)} / 100 — ${res.level}`;
+        document.getElementById("score-value").textContent =
+          `${res.score.toFixed(1)} / 100 — ${res.level}`;
         document.getElementById("overall-bar").style.width = `${Math.min(100, Math.max(0, res.score))}%`;
 
         const pill = document.getElementById("level-pill");
@@ -598,22 +860,65 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           tbody.appendChild(tr);
         }
 
+        const totalGaps = res.all_gaps.length;
+        const shownGaps = showAllGaps ? res.all_gaps : res.top_gaps;
+        const toggleBtn = document.getElementById("btn-toggle-all-gaps");
+        document.getElementById("gaps-heading").textContent = showAllGaps
+          ? `Prioritized Action Plan (All ${totalGaps} Gaps)`
+          : `Prioritized Action Plan (Top ${Math.min(5, totalGaps)} of ${totalGaps} Gaps)`;
+        toggleBtn.textContent = showAllGaps ? "Show top 5 only" : `Show all gaps (${totalGaps})`;
+        toggleBtn.style.display = totalGaps > 5 ? "inline-flex" : "none";
+
         const gapsEl = document.getElementById("gaps-list");
         gapsEl.innerHTML = "";
-        if (res.top_gaps.length === 0) {
+        if (shownGaps.length === 0) {
           const p = document.createElement("p");
           p.textContent = "No gaps found across applicable questions.";
           gapsEl.appendChild(p);
         } else {
-          res.top_gaps.forEach((gap, idx) => {
+          shownGaps.forEach((gap, idx) => {
+            const pr = priorityForShortfall(gap.shortfall);
             const div = document.createElement("div");
             div.className = "gap-card";
+
+            const top = document.createElement("div");
+            top.className = "gap-top";
+
+            const left = document.createElement("div");
+            const badge = document.createElement("span");
+            badge.className = `prio-pill ${pr.cls}`;
+            badge.textContent = pr.label;
             const title = document.createElement("strong");
             title.textContent = `${idx + 1}. ${gap.id} (${gap.category}, answer=${gap.answer}, shortfall=${gap.shortfall})`;
-            div.appendChild(title);
+            left.append(badge, title);
+
+            const jumpBtn = document.createElement("button");
+            jumpBtn.type = "button";
+            jumpBtn.className = "secondary small-btn no-print";
+            jumpBtn.textContent = "Jump to question";
+            jumpBtn.addEventListener("click", () => {
+              activeCategory = "ALL";
+              activeStatus = "all";
+              buildFilters();
+              document.querySelectorAll("#status-filters button[data-status]").forEach((b) => {
+                b.setAttribute("aria-pressed", b.dataset.status === "all" ? "true" : "false");
+              });
+              applyQuestionVisibility();
+              const card = document.getElementById(`card-${gap.id}`);
+              if (card) {
+                card.scrollIntoView({ behavior: "smooth", block: "center" });
+                const firstRadio = card.querySelector("input[type=radio]");
+                if (firstRadio) firstRadio.focus();
+              }
+            });
+
+            top.append(left, jumpBtn);
+            div.appendChild(top);
+
             const step = document.createElement("p");
             step.textContent = `Next step: ${gap.next_step}`;
             div.appendChild(step);
+
             const toolP = document.createElement("p");
             toolP.textContent = "Tool: ";
             const a = document.createElement("a");
@@ -623,32 +928,80 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             a.textContent = gap.tool;
             toolP.appendChild(a);
             div.appendChild(toolP);
+
+            const entry = notes[gap.id];
+            if (entry && (entry.owner || entry.note)) {
+              const noteP = document.createElement("p");
+              noteP.className = "gap-note";
+              const parts = [];
+              if (entry.owner) parts.push(`Owner: ${entry.owner}`);
+              if (entry.note) parts.push(`Note: ${entry.note}`);
+              noteP.textContent = parts.join(" · ");
+              div.appendChild(noteP);
+            }
+
             gapsEl.appendChild(div);
           });
         }
+        applyQuestionVisibility();
       }
 
+      document.getElementById("btn-toggle-all-gaps").addEventListener("click", () => {
+        showAllGaps = !showAllGaps;
+        render();
+      });
+
+      document.querySelectorAll("#status-filters button[data-status]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeStatus = btn.dataset.status;
+          document.querySelectorAll("#status-filters button[data-status]").forEach((b) => {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          applyQuestionVisibility();
+        });
+      });
+
+      localSaveToggle.addEventListener("change", () => {
+        if (localSaveToggle.checked) {
+          persistDraftIfEnabled();
+          setStatus("Draft saving enabled in this browser (localStorage).", false);
+        } else {
+          try { localStorage.removeItem(STORAGE_KEY); } catch (_err) {}
+          setStatus("Browser draft saving disabled and cleared.", false);
+        }
+      });
+
+      document.getElementById("btn-clear-draft").addEventListener("click", () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_err) {}
+        localSaveToggle.checked = false;
+        setStatus("Cleared saved browser draft.", false);
+      });
+
       document.getElementById("preset-startup").addEventListener("click", () => {
-        applyState(PRESETS.startup, "Loaded preset: Early-Stage AI Startup.");
+        applyPayload(PRESETS.startup, "Loaded preset: Early-Stage AI Startup.");
       });
       document.getElementById("preset-rag").addEventListener("click", () => {
-        applyState(PRESETS.rag, "Loaded preset: Mid-Stage SaaS + RAG.");
+        applyPayload(PRESETS.rag, "Loaded preset: Mid-Stage SaaS + RAG.");
       });
       document.getElementById("preset-strong").addEventListener("click", () => {
-        applyState(PRESETS.strong, "Loaded preset: Strong Baseline.");
+        applyPayload(PRESETS.strong, "Loaded preset: Strong Baseline.");
       });
       document.getElementById("btn-reset").addEventListener("click", () => {
         const blank = {};
-        for (const q of QUESTIONS) blank[q.id] = "no";
-        applyState(blank, "Reset all 20 questions to No.");
+        const blankNotes = {};
+        for (const q of QUESTIONS) {
+          blank[q.id] = "no";
+          blankNotes[q.id] = { owner: "", note: "" };
+        }
+        applyPayload({ answers: blank, notes: blankNotes }, "Reset all 20 questions to No and cleared notes.");
       });
 
       document.getElementById("btn-copy-md").addEventListener("click", async () => {
-        const md = renderMarkdownSummary(scoreAnswers(state, QUESTIONS));
+        const md = renderMarkdownSummary(scoreAnswers(state, QUESTIONS), notes, showAllGaps);
         try {
           await navigator.clipboard.writeText(md);
           setStatus("Copied Markdown summary to clipboard.", false);
-        } catch (err) {
+        } catch (_err) {
           const ta = document.createElement("textarea");
           ta.value = md;
           document.body.appendChild(ta);
@@ -659,6 +1012,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         }
       });
 
+      document.getElementById("btn-download-md").addEventListener("click", () => {
+        const md = renderMarkdownSummary(scoreAnswers(state, QUESTIONS), notes, true);
+        const blob = new Blob([md + "\n"], { type: "text/markdown" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "dpdp-readiness-report.md";
+        a.click();
+        URL.revokeObjectURL(url);
+        setStatus("Downloaded dpdp-readiness-report.md.", false);
+      });
+
       document.getElementById("btn-export").addEventListener("click", () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
@@ -667,7 +1032,19 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         a.download = "dpdp-answers.json";
         a.click();
         URL.revokeObjectURL(url);
-        setStatus("Downloaded dpdp-answers.json.", false);
+        setStatus("Downloaded CLI-compatible dpdp-answers.json.", false);
+      });
+
+      document.getElementById("btn-export-bundle").addEventListener("click", () => {
+        const bundle = { answers: state, notes: notes };
+        const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "dpdp-answers-and-notes.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        setStatus("Downloaded dpdp-answers-and-notes.json.", false);
       });
 
       document.getElementById("file-import").addEventListener("change", (ev) => {
@@ -678,9 +1055,9 @@ HTML_TEMPLATE = """<!DOCTYPE html>
           try {
             const parsed = JSON.parse(String(reader.result || "{}"));
             if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-              throw new Error("Expected a JSON object mapping Q01..Q20 to answers.");
+              throw new Error("Expected a JSON object mapping Q01..Q20 to answers (or {answers, notes}).");
             }
-            applyState(parsed, `Imported answers from ${file.name}.`);
+            applyPayload(parsed, `Imported data from ${file.name}.`);
           } catch (err) {
             setStatus(`Could not import JSON: ${err.message}`, true);
           }
